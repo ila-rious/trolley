@@ -1,0 +1,1493 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Trolley">
+<meta name="theme-color" content="#22c55e">
+<title>Trolley 🛒</title>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --green:#22c55e; --green-d:#16a34a; --green-light:#dcfce7;
+    --coral:#f97316; --yellow:#fbbf24; --purple:#a78bfa;
+    --blue:#60a5fa; --pink:#f472b6; --red:#ef4444;
+    --bg:#f7f7f3; --surface:#fff; --text:#1a1a1a;
+    --muted:#9ca3af; --border:#eeede8; --radius:18px;
+    --shadow:0 2px 14px rgba(0,0,0,0.07);
+    --safe-bottom:env(safe-area-inset-bottom,0px);
+  }
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%;overscroll-behavior:none}
+  body{font-family:'Nunito',sans-serif;background:var(--bg);color:var(--text);max-width:480px;margin:0 auto;position:relative;overflow-x:hidden}
+
+  /* LOADING */
+  #loadingScreen{position:fixed;inset:0;background:var(--bg);z-index:999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px}
+  .loading-icon{font-size:52px;animation:bounce 0.8s infinite alternate}
+  @keyframes bounce{to{transform:translateY(-10px)}}
+  .loading-text{font-size:18px;font-weight:800;color:var(--muted)}
+
+  /* HEADER */
+  .header{background:var(--surface);padding:52px 20px 16px;position:sticky;top:0;z-index:100;border-bottom:2px solid var(--border)}
+  .header-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;gap:8px}
+  .app-title{font-size:22px;font-weight:900;letter-spacing:-0.5px;display:flex;align-items:center;gap:6px;flex:1;min-width:0}
+  .header-actions{display:flex;align-items:center;gap:6px;flex-shrink:0}
+  .week-badge{background:linear-gradient(135deg,#fbbf24,#f97316);color:white;font-size:11px;font-weight:800;padding:4px 10px;border-radius:20px;letter-spacing:0.5px;text-transform:uppercase}
+  .ai-btn{background:linear-gradient(135deg,#7c3aed,#a78bfa);color:white;border:none;border-radius:12px;padding:7px 10px;font-size:11px;font-weight:800;font-family:'Nunito',sans-serif;cursor:pointer;display:flex;align-items:center;gap:4px;transition:all 0.2s;white-space:nowrap;flex-shrink:0}
+  .ai-btn:active{transform:scale(0.96)}
+  .ai-btn .dot{width:6px;height:6px;border-radius:50%;background:rgba(255,255,255,0.7)}
+  .ai-btn.has-insights .dot{background:#4ade80;box-shadow:0 0 6px #4ade80;animation:pulse 1.5s infinite}
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:0.4}}
+  .gear-btn{background:none;border:2px solid var(--border);border-radius:12px;width:34px;height:34px;font-size:16px;cursor:pointer;transition:all 0.2s;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+  .gear-btn:active{transform:rotate(60deg) scale(0.92)}
+
+  /* KANBAN */
+  .kanban-view{position:fixed;inset:0;background:var(--bg);z-index:400;display:flex;flex-direction:column;transform:translateY(100%);transition:transform 0.38s cubic-bezier(0.34,1.1,0.64,1);max-width:480px;left:50%;margin-left:-240px}
+  @media(max-width:480px){.kanban-view{left:0;margin-left:0}}
+  .kanban-view.open{transform:translateY(0)}
+  .kanban-header{background:var(--surface);padding:52px 20px 14px;border-bottom:2px solid var(--border);display:flex;align-items:center;gap:12px;flex-shrink:0}
+  .kanban-title{font-size:20px;font-weight:900;flex:1}
+  .kanban-close{background:none;border:2px solid var(--border);border-radius:12px;width:34px;height:34px;font-size:18px;cursor:pointer;display:flex;align-items:center;justify-content:center;color:var(--text);transition:all 0.15s;flex-shrink:0}
+  .kanban-sub{font-size:12px;font-weight:700;color:var(--muted);padding:8px 20px 0;flex-shrink:0}
+  .kanban-scroll{display:flex;gap:12px;overflow-x:auto;padding:12px 16px 40px;flex:1;align-items:flex-start;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+  .kanban-scroll::-webkit-scrollbar{display:none}
+  .kb-col{flex-shrink:0;width:188px;display:flex;flex-direction:column;gap:0}
+  .kb-col-head{border-radius:14px;padding:10px 14px;margin-bottom:8px}
+  .kb-col-head.w0{background:linear-gradient(135deg,#22c55e,#4ade80);color:white}
+  .kb-col-head.w1{background:linear-gradient(135deg,#60a5fa,#93c5fd);color:white}
+  .kb-col-head.w2{background:linear-gradient(135deg,#a78bfa,#c4b5fd);color:white}
+  .kb-col-head.w3{background:linear-gradient(135deg,#fb923c,#fbbf24);color:white}
+  .kb-week-label{font-size:10px;font-weight:800;opacity:0.85;text-transform:uppercase;letter-spacing:0.5px}
+  .kb-week-name{font-size:14px;font-weight:900;margin-top:1px}
+  .kb-count{font-size:11px;font-weight:700;opacity:0.75;margin-top:2px}
+  .kb-cards{min-height:48px;border-radius:12px;padding:4px;transition:background 0.15s}
+  .kb-cards.drag-over{background:rgba(34,197,94,0.1);outline:2px dashed var(--green)}
+  .kb-empty{text-align:center;padding:16px 8px;color:var(--muted);font-size:11px;font-weight:700;border:2px dashed var(--border);border-radius:12px}
+  .kb-card{background:var(--surface);border-radius:11px;padding:9px 11px;box-shadow:var(--shadow);margin-bottom:7px;cursor:grab;user-select:none;display:flex;align-items:center;gap:7px;position:relative;overflow:hidden;-webkit-user-drag:element}
+  .kb-card[draggable=true]:active{cursor:grabbing}
+  .kb-card.dragging{opacity:0.35;transform:scale(0.97)}
+  .kb-card::before{content:'';position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--card-color,var(--green));border-radius:3px 0 0 3px}
+  .kc-emoji{font-size:17px;flex-shrink:0}
+  .kc-body{flex:1;min-width:0}
+  .kc-name{font-size:12px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .kc-tags{display:flex;gap:3px;margin-top:3px;flex-wrap:wrap}
+  .kc-tag{font-size:9px;font-weight:800;padding:1px 5px;border-radius:99px}
+  .kc-tag.active{background:var(--green-light);color:var(--green-d)}
+  .kc-tag.predicted{background:#f0f0ea;color:var(--muted)}
+  .kc-tag.delayed{background:#fff3e0;color:#c2410c}
+  .kc-tag.seasonal{background:#fef9c3;color:#a16207}
+
+  .progress-bar-wrap{background:var(--border);border-radius:99px;height:8px;overflow:hidden}
+  .progress-bar{height:100%;background:linear-gradient(90deg,#22c55e,#4ade80);border-radius:99px;transition:width 0.5s cubic-bezier(0.34,1.56,0.64,1)}
+  .progress-label{font-size:12px;font-weight:700;color:var(--muted);margin-top:6px;text-align:right}
+
+  /* BODY */
+  .scroll-body{padding-bottom:calc(100px + var(--safe-bottom))}
+  .section{padding:0 16px}
+  .section-label{font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:1px;color:var(--muted);padding:16px 4px 8px}
+
+  /* ITEM */
+  .item{background:var(--surface);border-radius:var(--radius);margin-bottom:8px;display:flex;align-items:center;gap:12px;padding:13px 14px;box-shadow:var(--shadow);transition:all 0.25s;position:relative;overflow:hidden;cursor:pointer;user-select:none}
+  .item::before{content:'';position:absolute;left:0;top:0;bottom:0;width:4px;border-radius:4px 0 0 4px;background:var(--item-color,var(--green))}
+  .item.checked{background:#f9faf8;box-shadow:none}
+  .item.checked .item-name{text-decoration:line-through;color:#b0b0b0}
+  .item.checked .item-emoji{opacity:0.4}
+  @keyframes popIn{from{opacity:0;transform:scale(0.92) translateY(-6px)}to{opacity:1;transform:scale(1) translateY(0)}}
+  .item.adding{animation:popIn 0.3s cubic-bezier(0.34,1.56,0.64,1)}
+
+  .check-circle{width:28px;height:28px;border-radius:50%;border:2.5px solid var(--item-color,var(--green));flex-shrink:0;display:flex;align-items:center;justify-content:center;transition:all 0.2s;background:transparent}
+  .item.checked .check-circle{background:var(--item-color,var(--green));border-color:var(--item-color,var(--green))}
+  .check-circle svg{opacity:0;transition:opacity 0.15s}
+  .item.checked .check-circle svg{opacity:1}
+
+  .item-body{flex:1;min-width:0}
+  .item-name{font-size:15px;font-weight:700;transition:all 0.2s;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .item-meta{font-size:11px;font-weight:600;color:var(--muted);margin-top:2px}
+
+  /* FREQ PILL — tappable */
+  .freq-pill{display:inline-flex;align-items:center;gap:3px;padding:4px 8px;border-radius:99px;font-size:11px;font-weight:800;border:none;cursor:pointer;font-family:'Nunito',sans-serif;transition:all 0.15s;flex-shrink:0;white-space:nowrap}
+  .freq-pill:active{transform:scale(0.94)}
+  .freq-pill.weekly{background:#dcfce7;color:#16a34a}
+  .freq-pill.biweekly{background:#fef9c3;color:#a16207}
+  .freq-pill.monthly{background:#ede9fe;color:#7c3aed}
+  .freq-pill.custom{background:#f0f9ff;color:#0369a1}
+  .freq-pill.ai-set{background:linear-gradient(135deg,#ede9fe,#dbeafe);color:#5b21b6;border:1.5px solid #a78bfa}
+
+  .item-emoji{font-size:22px;flex-shrink:0}
+  .item-delete{background:none;border:none;color:#d1d5db;font-size:18px;cursor:pointer;padding:4px 2px;flex-shrink:0;transition:color 0.15s;line-height:1}
+  .item-delete:active{color:var(--red)}
+
+  /* SWIPE TO DELAY */
+  .swipe-row{position:relative;margin-bottom:8px;border-radius:var(--radius);overflow:hidden}
+  .swipe-row .item{margin-bottom:0;border-radius:var(--radius);position:relative;z-index:2;transition:transform 0.08s linear,box-shadow 0.2s;will-change:transform}
+  .swipe-row .item.snapping{transition:transform 0.35s cubic-bezier(0.34,1.2,0.64,1)!important}
+  .swipe-row .item.flying-out{transition:transform 0.38s cubic-bezier(0.4,0,0.2,1),opacity 0.38s ease!important;transform:translateX(-110%)!important;opacity:0}
+  .delay-reveal{position:absolute;right:0;top:0;bottom:0;width:96px;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:3px;border-radius:0 var(--radius) var(--radius) 0;background:linear-gradient(135deg,#f97316,#fb923c);z-index:1;transition:width 0.08s linear,opacity 0.1s;pointer-events:none}
+  .delay-reveal.armed{background:linear-gradient(135deg,#ea580c,#f97316);width:110px}
+  .delay-reveal .dr-icon{font-size:22px;transition:transform 0.15s}
+  .delay-reveal.armed .dr-icon{transform:scale(1.2)}
+  .delay-reveal .dr-label{font-size:11px;font-weight:800;color:white;letter-spacing:0.3px}
+  .delay-badge{display:inline-flex;align-items:center;gap:3px;padding:3px 7px;border-radius:99px;font-size:10px;font-weight:800;background:#fff3e0;color:#c2410c;flex-shrink:0;white-space:nowrap}
+
+  @keyframes collapseRow{from{max-height:80px;opacity:1;margin-bottom:8px}to{max-height:0;opacity:0;margin-bottom:0}}
+  .swipe-row.collapsing{animation:collapseRow 0.32s ease forwards;overflow:hidden}
+
+  /* CHECKED SECTION */
+  .checked-header{display:flex;align-items:center;justify-content:space-between;padding:8px 4px;cursor:pointer;user-select:none}
+  .checked-header-left{display:flex;align-items:center;gap:8px}
+  .checked-count-badge{background:var(--green);color:white;font-size:11px;font-weight:800;padding:2px 8px;border-radius:99px}
+  .checked-label{font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:1px;color:var(--muted)}
+  .collapse-arrow{font-size:14px;color:var(--muted);transition:transform 0.2s}
+  .collapse-arrow.open{transform:rotate(180deg)}
+
+  /* SUGGESTIONS */
+  .suggestions-wrap{padding:0 16px 16px}
+  .suggestions-label{font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:1px;color:var(--muted);padding:16px 4px 10px;display:flex;align-items:center;gap:6px}
+  .suggestions-label span{background:linear-gradient(135deg,var(--purple),var(--blue));-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+  .suggestions-scroll{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;scrollbar-width:none}
+  .suggestions-scroll::-webkit-scrollbar{display:none}
+  .suggestion-chip{background:var(--surface);border:2px solid var(--border);border-radius:99px;padding:8px 14px;font-size:13px;font-weight:700;white-space:nowrap;cursor:pointer;display:flex;align-items:center;gap:6px;box-shadow:var(--shadow);transition:all 0.2s;flex-shrink:0;font-family:'Nunito',sans-serif}
+  .suggestion-chip:active{transform:scale(0.95);background:var(--green-light);border-color:var(--green)}
+  .chip-emoji{font-size:16px}
+  .chip-plus{color:var(--green);font-weight:900;font-size:16px}
+  .chip-freq{font-size:10px;font-weight:700;color:var(--muted);background:#f0f0ea;padding:1px 6px;border-radius:99px}
+
+  /* NEW WEEK BANNER */
+  .new-week-banner{margin:16px 16px 0;background:linear-gradient(135deg,#7c3aed,#a78bfa);border-radius:var(--radius);padding:14px 16px;color:white;display:flex;align-items:center;gap:12px;cursor:pointer;box-shadow:0 4px 16px rgba(124,58,237,0.3)}
+  .banner-icon{font-size:24px}
+  .banner-text{flex:1}
+  .banner-title{font-size:14px;font-weight:800}
+  .banner-sub{font-size:11px;font-weight:600;opacity:0.85;margin-top:2px}
+  .banner-arrow{font-size:18px;opacity:0.8}
+
+  /* EMPTY */
+  .empty-state{text-align:center;padding:48px 20px;color:var(--muted)}
+  .empty-icon{font-size:52px;margin-bottom:14px}
+  .empty-state p{font-size:16px;font-weight:800;margin-bottom:6px}
+  .empty-state small{font-size:13px;font-weight:600}
+
+  /* FAB */
+  .fab-wrap{position:fixed;bottom:calc(24px + var(--safe-bottom));left:50%;transform:translateX(-50%);z-index:200;max-width:480px;width:100%;padding:0 20px;display:flex;justify-content:flex-end}
+  .fab{background:linear-gradient(135deg,#22c55e,#16a34a);color:white;border:none;border-radius:99px;padding:16px 28px;font-size:17px;font-weight:800;font-family:'Nunito',sans-serif;cursor:pointer;box-shadow:0 6px 24px rgba(34,197,94,0.45);display:flex;align-items:center;gap:8px;transition:all 0.2s}
+  .fab:active{transform:scale(0.96)}
+
+  /* MODALS shared */
+  .modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.4);backdrop-filter:blur(4px);z-index:300;display:flex;align-items:flex-end;opacity:0;pointer-events:none;transition:opacity 0.25s}
+  .modal-overlay.open{opacity:1;pointer-events:all}
+  .modal{background:var(--surface);border-radius:28px 28px 0 0;padding:24px 20px calc(32px + var(--safe-bottom));width:100%;max-width:480px;margin:0 auto;transform:translateY(100%);transition:transform 0.35s cubic-bezier(0.34,1.2,0.64,1)}
+  .modal-overlay.open .modal{transform:translateY(0)}
+  .modal-handle{width:40px;height:4px;background:var(--border);border-radius:99px;margin:0 auto 20px}
+  .modal-title{font-size:20px;font-weight:900;margin-bottom:6px}
+  .modal-sub{font-size:13px;font-weight:600;color:var(--muted);margin-bottom:18px}
+
+  /* ADD MODAL */
+  .input-row{display:flex;gap:10px;margin-bottom:14px}
+  .text-input{flex:1;border:2px solid var(--border);border-radius:14px;padding:14px 16px;font-size:16px;font-family:'Nunito',sans-serif;font-weight:700;outline:none;transition:border-color 0.15s;background:var(--bg)}
+  .text-input:focus{border-color:var(--green)}
+  .add-btn{background:linear-gradient(135deg,#22c55e,#16a34a);color:white;border:none;border-radius:14px;padding:14px 20px;font-size:16px;font-weight:800;font-family:'Nunito',sans-serif;cursor:pointer;transition:all 0.15s}
+  .add-btn:active{transform:scale(0.96)}
+  .category-row{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding-bottom:6px}
+  .category-row::-webkit-scrollbar{display:none}
+  .cat-chip{border:2px solid var(--border);background:var(--surface);border-radius:99px;padding:7px 14px;font-size:13px;font-weight:700;font-family:'Nunito',sans-serif;cursor:pointer;white-space:nowrap;display:flex;align-items:center;gap:5px;transition:all 0.15s;flex-shrink:0}
+  .cat-chip.selected{background:var(--cat-color,var(--green));border-color:var(--cat-color,var(--green));color:white}
+  .quick-suggest-label{font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:1px;color:var(--muted);margin:12px 0 8px}
+  .quick-suggest-list{display:flex;flex-wrap:wrap;gap:8px}
+
+  /* FREQ MODAL */
+  .freq-options{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:16px}
+  .freq-option{border:2px solid var(--border);background:var(--bg);border-radius:14px;padding:14px 8px;text-align:center;cursor:pointer;font-family:'Nunito',sans-serif;transition:all 0.2s}
+  .freq-option:active{transform:scale(0.96)}
+  .freq-option.selected{border-color:var(--green);background:var(--green-light)}
+  .freq-option .fo-num{font-size:22px;font-weight:900;color:var(--text);margin-bottom:2px}
+  .freq-option .fo-label{font-size:11px;font-weight:700;color:var(--muted)}
+  .freq-option.selected .fo-num{color:var(--green-d)}
+  .freq-option.selected .fo-label{color:var(--green-d)}
+  .custom-freq-row{display:flex;align-items:center;gap:12px;margin-bottom:20px}
+  .custom-freq-row label{font-size:14px;font-weight:700;color:var(--muted)}
+  .freq-stepper{display:flex;align-items:center;gap:0;border:2px solid var(--border);border-radius:12px;overflow:hidden}
+  .step-btn{background:none;border:none;padding:10px 16px;font-size:18px;font-weight:900;cursor:pointer;font-family:'Nunito',sans-serif;color:var(--text);transition:background 0.1s}
+  .step-btn:active{background:var(--border)}
+  .step-val{font-size:16px;font-weight:800;padding:0 12px;min-width:48px;text-align:center}
+  .save-freq-btn{width:100%;background:linear-gradient(135deg,#22c55e,#16a34a);color:white;border:none;border-radius:14px;padding:16px;font-size:16px;font-weight:800;font-family:'Nunito',sans-serif;cursor:pointer;transition:all 0.15s}
+  .save-freq-btn:active{transform:scale(0.98)}
+
+  /* AI MODAL */
+  .ai-modal .modal{max-height:90vh;overflow-y:auto}
+  .ai-status{display:flex;align-items:center;gap:10px;padding:14px 16px;background:linear-gradient(135deg,#ede9fe,#dbeafe);border-radius:14px;margin-bottom:16px}
+  .ai-spinner{width:20px;height:20px;border:2.5px solid rgba(124,58,237,0.2);border-top-color:#7c3aed;border-radius:50%;animation:spin 0.8s linear infinite;flex-shrink:0}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .ai-status-text{font-size:13px;font-weight:700;color:#5b21b6}
+  .insight-item{background:var(--bg);border-radius:14px;padding:14px 16px;margin-bottom:10px;display:flex;gap:12px;align-items:flex-start}
+  .insight-left{flex:1}
+  .insight-name{font-size:15px;font-weight:800;margin-bottom:3px;display:flex;align-items:center;gap:8px}
+  .insight-name .ins-emoji{font-size:18px}
+  .insight-reason{font-size:12px;font-weight:600;color:var(--muted);line-height:1.5}
+  .insight-change{display:flex;align-items:center;gap:8px;flex-shrink:0}
+  .freq-from{font-size:13px;font-weight:700;color:var(--muted);text-decoration:line-through}
+  .freq-arrow{font-size:14px;color:var(--muted)}
+  .freq-to{font-size:14px;font-weight:900;color:#7c3aed}
+  .apply-btn{background:linear-gradient(135deg,#7c3aed,#a78bfa);color:white;border:none;border-radius:10px;padding:8px 14px;font-size:12px;font-weight:800;font-family:'Nunito',sans-serif;cursor:pointer;margin-top:10px;transition:all 0.15s}
+  .apply-btn:active{transform:scale(0.96)}
+  .apply-all-btn{width:100%;background:linear-gradient(135deg,#7c3aed,#a78bfa);color:white;border:none;border-radius:14px;padding:16px;font-size:16px;font-weight:800;font-family:'Nunito',sans-serif;cursor:pointer;margin-top:6px;transition:all 0.15s;display:flex;align-items:center;justify-content:center;gap:8px}
+  .apply-all-btn:active{transform:scale(0.98)}
+  .no-insights{text-align:center;padding:24px;color:var(--muted)}
+  .no-insights .ni-icon{font-size:36px;margin-bottom:10px}
+  .no-insights p{font-size:14px;font-weight:700;margin-bottom:4px}
+  .no-insights small{font-size:12px;font-weight:600}
+  .data-points-bar{display:flex;align-items:center;gap:8px;margin-bottom:4px}
+  .dp-label{font-size:11px;font-weight:700;color:var(--muted);white-space:nowrap}
+  .dp-track{flex:1;height:6px;background:var(--border);border-radius:99px;overflow:hidden}
+  .dp-fill{height:100%;background:linear-gradient(90deg,#7c3aed,#a78bfa);border-radius:99px;transition:width 0.6s ease}
+  .dp-count{font-size:11px;font-weight:800;color:#7c3aed;white-space:nowrap}
+
+  /* TOAST */
+  .toast{position:fixed;bottom:calc(90px + var(--safe-bottom));left:50%;transform:translateX(-50%) translateY(20px);background:#1a1a1a;color:white;padding:10px 20px;border-radius:99px;font-size:13px;font-weight:700;opacity:0;transition:all 0.3s;z-index:500;white-space:nowrap;pointer-events:none}
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+  .save-dot{width:8px;height:8px;border-radius:50%;background:var(--green);position:fixed;top:16px;right:16px;z-index:600;opacity:0;transition:opacity 0.3s;pointer-events:none}
+  .save-dot.visible{opacity:1}
+</style>
+</head>
+<body>
+
+<div id="loadingScreen">
+  <div class="loading-icon">🛒</div>
+  <div class="loading-text">Loading your list…</div>
+</div>
+
+<div class="header">
+  <div class="header-top">
+    <div class="app-title">🛒 Trolley</div>
+    <div class="header-actions">
+      <button class="ai-btn" id="aiBtn" onclick="openAIModal()">
+        <div class="dot" id="aiDot"></div>
+        ✦ Smart timing
+      </button>
+      <div class="week-badge" id="weekBadge">Week —</div>
+      <button class="gear-btn" onclick="openKanban()" title="4-week view">⚙️</button>
+    </div>
+  </div>
+  <div class="progress-bar-wrap">
+    <div class="progress-bar" id="progressBar" style="width:0%"></div>
+  </div>
+  <div class="progress-label" id="progressLabel">Loading…</div>
+</div>
+
+<div class="scroll-body" id="appBody"></div>
+
+<div class="fab-wrap">
+  <button class="fab" onclick="openAddModal()">
+    <span style="font-size:20px">+</span> Add item
+  </button>
+</div>
+
+<!-- ADD MODAL -->
+<div class="modal-overlay" id="addOverlay" onclick="if(event.target===this)closeAddModal()">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <div class="modal-title">Add to list ✏️</div>
+    <div class="input-row">
+      <input type="text" class="text-input" id="itemInput" placeholder="e.g. avocado…"
+        autocomplete="off" autocorrect="off" spellcheck="false"
+        onkeydown="if(event.key==='Enter')addItem()"
+        oninput="filterSuggestions(this.value)" />
+      <button class="add-btn" onclick="addItem()">Add</button>
+    </div>
+    <div class="category-row" id="catRow"></div>
+    <div id="quickSuggestWrap" style="display:none">
+      <div class="quick-suggest-label">From your history</div>
+      <div class="quick-suggest-list" id="quickSuggestList"></div>
+    </div>
+  </div>
+</div>
+
+<!-- FREQ MODAL -->
+<div class="modal-overlay" id="freqOverlay" onclick="if(event.target===this)closeFreqModal()">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <div class="modal-title" id="freqModalTitle">How often do you buy this?</div>
+    <div class="modal-sub" id="freqModalSub">Set the frequency for this item</div>
+    <div class="freq-options" id="freqOptions"></div>
+    <div class="custom-freq-row">
+      <label>Custom:</label>
+      <div class="freq-stepper">
+        <button class="step-btn" onclick="stepFreq(-1)">−</button>
+        <div class="step-val" id="stepVal">4</div>
+        <button class="step-btn" onclick="stepFreq(1)">+</button>
+      </div>
+      <span style="font-size:13px;font-weight:700;color:var(--muted)">weeks</span>
+    </div>
+    <button class="save-freq-btn" onclick="saveFreq()">Save frequency</button>
+  </div>
+</div>
+
+<!-- AI MODAL -->
+<div class="modal-overlay ai-modal" id="aiOverlay" onclick="if(event.target===this)closeAIModal()">
+  <div class="modal" style="max-height:88vh;overflow-y:auto;-webkit-overflow-scrolling:touch">
+    <div class="modal-handle"></div>
+    <div class="modal-title">✦ Smart Timing</div>
+    <div class="modal-sub">AI learns from your actual shopping patterns</div>
+    <div id="aiContent"></div>
+  </div>
+</div>
+
+
+<!-- KANBAN VIEW -->
+<div class="kanban-view" id="kanbanView">
+  <div class="kanban-header">
+    <div class="kanban-title">📅 4-Week Forecast</div>
+    <button class="kanban-close" onclick="closeKanban()">×</button>
+  </div>
+  <div class="kanban-sub">Drag items between weeks to reschedule</div>
+  <div class="kanban-scroll" id="kanbanScroll"></div>
+</div>
+<div class="toast" id="toast"></div>
+<div class="save-dot" id="saveDot"></div>
+
+<script>
+// ─── CONSTANTS ──────────────────────────────────────────────────────────────
+const STORE_ITEMS    = 'trolley:items';
+const STORE_HISTORY  = 'trolley:history';
+const STORE_META     = 'trolley:meta';
+const STORE_FREQS    = 'trolley:freqs';
+const STORE_AI_FREQS = 'trolley:aifreqs';
+const STORE_DELAYED  = 'trolley:delayed';
+const STORE_VERSION  = 'trolley:version';
+const DATA_VERSION   = 5;  // bump this to force a reseed
+
+const CATEGORIES = [
+  {id:'produce',  label:'Produce',   emoji:'🥦', color:'#22c55e'},
+  {id:'dairy',    label:'Dairy',     emoji:'🧀', color:'#fbbf24'},
+  {id:'bakery',   label:'Bakery',    emoji:'🍞', color:'#f97316'},
+  {id:'meat',     label:'Meat',      emoji:'🥩', color:'#ef4444'},
+  {id:'frozen',   label:'Frozen',    emoji:'🧊', color:'#60a5fa'},
+  {id:'drinks',   label:'Drinks',    emoji:'🧃', color:'#a78bfa'},
+  {id:'household',label:'Household', emoji:'🧻', color:'#f472b6'},
+  {id:'snacks',   label:'Snacks',    emoji:'🍫', color:'#fb923c'},
+  {id:'other',    label:'Other',     emoji:'🛍️', color:'#9ca3af'},
+];
+
+const DEFAULT_FREQ = {
+  'toilet paper':3,'paper towels':3,'washing up liquid':3,'dish soap':3,
+  'shampoo':4,'conditioner':4,'toothpaste':6,'hand soap':4,'body wash':4,
+  'laundry detergent':4,'bin bags':3,
+  'milk':1,'eggs':1,'bread':1,'butter':2,'cream':2,'yogurt':1,'yoghurt':1,
+  'avocado':1,'tomatoes':1,'onions':1,'garlic':1,'bananas':1,'apples':1,
+  'salad':1,'lettuce':1,'spinach':1,'mushrooms':1,'berries':1,
+  'pasta':3,'rice':4,'flour':5,'olive oil':4,'tinned tomatoes':2,
+  'coffee':3,'tea':4,'orange juice':1,
+};
+
+const EMOJI_MAP = {
+  avocado:'🥑',tomato:'🍅',tomatoes:'🍅',apple:'🍎',apples:'🍎',
+  banana:'🍌',bananas:'🍌',lemon:'🍋',onion:'🧅',onions:'🧅',
+  garlic:'🧄',carrot:'🥕',carrots:'🥕',cucumber:'🥒',lettuce:'🥬',
+  spinach:'🥬',pepper:'🌶️',mushroom:'🍄',mushrooms:'🍄',
+  potato:'🥔',potatoes:'🥔',broccoli:'🥦',courgette:'🥒',
+  milk:'🥛',eggs:'🥚',egg:'🥚',butter:'🧈',cheese:'🧀',mozzarella:'🧀',
+  yogurt:'🫙',yoghurt:'🫙',cream:'🫙',
+  bread:'🍞',baguette:'🥖',croissant:'🥐',focaccia:'🥖',bagel:'🥯',
+  chicken:'🍗',beef:'🥩',steak:'🥩',salmon:'🐟',tuna:'🐟',
+  fish:'🐟',bacon:'🥓',sausage:'🌭',ham:'🍖',
+  water:'💧',juice:'🧃','orange juice':'🧃',coffee:'☕',tea:'🍵',wine:'🍷',beer:'🍺',
+  'toilet paper':'🧻','paper towels':'🧻','washing up liquid':'🫧','dish soap':'🫧',
+  soap:'🫧',shampoo:'🧴',conditioner:'🧴',toothpaste:'🪥',detergent:'🧺','bin bags':'🗑️',
+  chocolate:'🍫',crisps:'🥨',nuts:'🥜',popcorn:'🍿',biscuits:'🍪',
+
+  asparagus:'🌿',spinach:'🥬','spring onions':'🧅',
+  'new potatoes':'🥔','jersey royals':'🥔',rhubarb:'🍓',
+  strawberries:'🍓','wild garlic':'🧄',radishes:'🔴',
+  peas:'🪵','purple sprouting broccoli':'🥦',watercress:'🌿',
+  leeks:'🧅',cabbage:'🥬','spring cabbage':'🥬',
+  coriander:'🌿',parsley:'🌿',mint:'🌿',basil:'🌿',
+  celery:'🥬',fennel:'🌿',beetroot:'🔴',
+  mango:'🥭',pineapple:'🍍',kiwi:'🥝',
+  blueberries:'🫐',raspberries:'🍓',cherries:'🍒',
+  'greek yogurt':'🫙','oat milk':'🥛',hummus:'🫙',
+  tahini:'🫙',lentils:'🫘','chickpeas':'🫘',
+  quinoa:'🌾',oats:'🌾',granola:'🌾',
+  'washing powder':'🦺','fabric softener':'🧴',
+  'dishwasher tablets':'🧴',tissues:'🧻',
+  'kitchen roll':'🧻',foil:'🪙',clingfilm:'🪙',
+
+  yakult:'🧴',chicken:'🍗',burgers:'🍔',burger:'🍔',
+  steak:'🥩','tinned tomatoes':'🥫',
+  'oat milk':'🥛',oats:'🌾',
+  pasta:'🍝',rice:'🍚',flour:'🌾',sugar:'🍬',salt:'🧂',
+  oil:'🫙','olive oil':'🫙',vinegar:'🫙',honey:'🍯',jam:'🍓',
+};
+
+// ─── STATE ───────────────────────────────────────────────────────────────────
+let items=[], history=[], meta={}, userFreqs={}, aiFreqs={}, delayedItems=[];
+let selectedCat='other', saveTimer=null;
+let freqModalTarget=null, freqModalValue=4;
+let aiInsights=[], aiLoading=false;
+
+// ─── WEEK UTILS ───────────────────────────────────────────────────────────────
+function getCurrentWeek(){
+  const now=new Date(), jan1=new Date(now.getFullYear(),0,1);
+  const w=Math.ceil(((now-jan1)/86400000+jan1.getDay()+1)/7);
+  return `${now.getFullYear()}-W${String(w).padStart(2,'0')}`;
+}
+function weekLabel(ws){return `Week ${parseInt(ws.split('-W')[1])}`}
+function weekNum(ws){return parseInt(ws.split('-W')[1])}
+
+// ─── FREQ RESOLUTION ─────────────────────────────────────────────────────────
+// Priority: user override > AI suggestion > default table > 1
+function getFreq(name){
+  const k=name.toLowerCase();
+  if(userFreqs[k]!==undefined) return {weeks:userFreqs[k], source:'user'};
+  if(aiFreqs[k]!==undefined)   return {weeks:aiFreqs[k].weeks, source:'ai'};
+  if(DEFAULT_FREQ[k]!==undefined) return {weeks:DEFAULT_FREQ[k], source:'default'};
+  return {weeks:1, source:'default'};
+}
+
+function freqPillClass(source, weeks){
+  if(source==='ai') return 'ai-set';
+  if(weeks===1) return 'weekly';
+  if(weeks<=2) return 'biweekly';
+  if(weeks<=4) return 'monthly';
+  return 'custom';
+}
+
+function freqPillLabel(weeks, source){
+  const icon = source==='ai' ? '✦ ' : '';
+  if(weeks===1) return icon+'every week';
+  return icon+`every ${weeks}w`;
+}
+
+// ─── STORAGE ADAPTER ─────────────────────────────────────────────────────────
+const store = {
+  async get(key){
+    // Always use localStorage — works everywhere including plain HTML files
+    try{ return localStorage.getItem(key); }catch(e){ return null; }
+  },
+  async set(key, value){
+    // Always use localStorage first (instant, always works)
+    try{ localStorage.setItem(key, value); }catch(e){}
+    // Also try window.storage silently if available (Claude artifact context)
+    try{ if(window.storage) await window.storage.set(key, value); }catch(e){}
+  }
+};
+
+async function loadAll(){
+  const safe = async (key, fallback) => {
+    try{ const v = await store.get(key); return v ? JSON.parse(v) : fallback; }
+    catch{ return fallback; }
+  };
+  const savedVersion = await safe(STORE_VERSION, 0);
+  if(savedVersion < DATA_VERSION){
+    // Version mismatch — wipe storage and let seedDemo repopulate
+    items=[]; history=[]; meta={currentWeek:getCurrentWeek(),checkedOpen:true};
+    userFreqs={}; aiFreqs={}; delayedItems=[];
+    return;
+  }
+  items        = await safe(STORE_ITEMS,   []);
+  history      = await safe(STORE_HISTORY, []);
+  meta         = await safe(STORE_META,    {currentWeek:getCurrentWeek(), checkedOpen:true});
+  userFreqs    = await safe(STORE_FREQS,   {});
+  aiFreqs      = await safe(STORE_AI_FREQS,{});
+  delayedItems = await safe(STORE_DELAYED, []);
+}
+
+function scheduleSave(){
+  clearTimeout(saveTimer);
+  document.getElementById('saveDot').classList.add('visible');
+  saveTimer=setTimeout(async()=>{
+    try {
+      await Promise.all([
+        store.set(STORE_ITEMS,   JSON.stringify(items)),
+        store.set(STORE_HISTORY, JSON.stringify(history)),
+        store.set(STORE_META,    JSON.stringify(meta)),
+        store.set(STORE_FREQS,   JSON.stringify(userFreqs)),
+        store.set(STORE_AI_FREQS,JSON.stringify(aiFreqs)),
+        store.set(STORE_DELAYED, JSON.stringify(delayedItems)),
+      ]);
+    } catch(e){}
+    setTimeout(()=>document.getElementById('saveDot').classList.remove('visible'),600);
+  },400);
+}
+
+// ─── SUGGESTIONS ENGINE ──────────────────────────────────────────────────────
+function getSuggestions(){
+  const cw=getCurrentWeek(), cwN=weekNum(cw);
+  const onList=new Set(items.map(i=>i.name.toLowerCase()));
+  return history
+    .filter(h=>!onList.has(h.name.toLowerCase()))
+    .map(h=>{
+      const lastWeek=h.weeks.reduce((a,b)=>weekNum(a)>weekNum(b)?a:b);
+      const {weeks:freq, source}=getFreq(h.name);
+      const gap=cwN-weekNum(lastWeek);
+      return {...h, gap, freq, source, score:gap/freq};
+    })
+    .filter(s=>s.score>=0.8)
+    .sort((a,b)=>b.score-a.score)
+    .slice(0,8);
+}
+
+// ─── HISTORY MERGE ───────────────────────────────────────────────────────────
+function mergeHistory(item){
+  const cw=meta.currentWeek;
+  const ex=history.find(h=>h.name.toLowerCase()===item.name.toLowerCase());
+  if(ex){ if(!ex.weeks.includes(cw)) ex.weeks.push(cw); }
+  else history.push({name:item.name,emoji:item.emoji,category:item.category,weeks:[cw],delays:[]});
+}
+
+// Log a delay event into history so AI can learn from skip patterns
+function logDelay(item){
+  const cw=meta.currentWeek;
+  const ex=history.find(h=>h.name.toLowerCase()===item.name.toLowerCase());
+  if(ex){
+    if(!ex.delays) ex.delays=[];
+    if(!ex.delays.includes(cw)) ex.delays.push(cw);
+  } else {
+    history.push({name:item.name,emoji:item.emoji,category:item.category,weeks:[],delays:[cw]});
+  }
+}
+
+// ─── AI LEARNING ─────────────────────────────────────────────────────────────
+async function runAIAnalysis(){
+  const candidates = history.filter(h=>h.weeks.length>=2 || (h.delays&&h.delays.length>=1));
+  if(!candidates.length) return [];
+
+  const summary = candidates.map(h=>{
+    const nums = (h.weeks||[]).map(weekNum).sort((a,b)=>a-b);
+    const gaps = [];
+    for(let i=1;i<nums.length;i++) gaps.push(nums[i]-nums[i-1]);
+    const avgGap = gaps.length ? (gaps.reduce((a,b)=>a+b,0)/gaps.length).toFixed(1) : null;
+    const delayCount = (h.delays||[]).length;
+    const currentFreq = getFreq(h.name);
+
+    // Compute effective gap including delays:
+    // each delay means the real cycle was at least 1 week longer than planned
+    const delayWeeks = h.delays ? h.delays.map(weekNum).sort((a,b)=>a-b) : [];
+
+    return {
+      name: h.name,
+      emoji: h.emoji,
+      category: h.category,
+      purchaseCount: h.weeks.length,
+      avgPurchaseGapWeeks: avgGap,
+      delayCount,
+      delayWeeks,          // which weeks the item was skipped
+      currentFreqWeeks: currentFreq.weeks,
+      freqSource: currentFreq.source,  // 'user' | 'ai' | 'default'
+    };
+  }).filter(c=>c.purchaseCount>=2 || c.delayCount>=1);
+
+  if(!summary.length) return [];
+
+  const prompt = `You are a smart grocery assistant. Analyse shopping patterns including both purchases AND deliberate delays (swipe-to-skip events) to suggest better reminder frequencies.
+
+A "delay" means the person saw the item on their list and consciously decided to skip it that week. This is a strong signal the current frequency is too aggressive.
+
+Here is the data:
+${JSON.stringify(summary, null, 2)}
+
+Reasoning guidance:
+- If delayCount >= 2: the current frequency is almost certainly too short. Suggest lengthening it.
+- If delayCount >= 1 AND avgPurchaseGapWeeks > currentFreqWeeks: strong case for a longer frequency.
+- If avgPurchaseGapWeeks differs from currentFreqWeeks by > 0.5: suggest adjusting even without delays.
+- delayWeeks shows WHEN they skipped — if delays cluster together it may be seasonal, note that.
+- freqSource='user' means the user set this manually — still suggest if data clearly contradicts it, but note it.
+- Be concise (max 15 words per reason). Do not invent reasons not supported by the data.
+- Round suggestedWeeks to nearest integer, minimum 1.
+- Only return items where you have a genuine suggestion.
+
+Return ONLY a JSON array, no markdown, no preamble:
+[{"name":"item name","suggestedWeeks":5,"currentWeeks":3,"reason":"Delayed twice, actual gap averages 5 weeks","confidence":"high|medium","delayInformed":true}]
+
+delayInformed should be true only if delays contributed to the suggestion.
+If nothing needs changing, return: []`;
+
+  const response = await fetch('https://api.anthropic.com/v1/messages', {
+    method:'POST',
+    headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({
+      model:'claude-sonnet-4-20250514',
+      max_tokens:1000,
+      messages:[{role:'user',content:prompt}]
+    })
+  });
+  const data = await response.json();
+  const text = data.content?.find(b=>b.type==='text')?.text || '[]';
+  try {
+    const clean = text.replace(/```json|```/g,'').trim();
+    return JSON.parse(clean);
+  } catch { return []; }
+}
+
+async function openAIModal(){
+  document.getElementById('aiOverlay').classList.add('open');
+  renderAIModal(true);
+
+  if(!aiLoading){
+    aiLoading=true;
+    try {
+      const insights = await runAIAnalysis();
+      aiInsights = insights;
+      // check if there are pending insights not yet applied
+      const pending = insights.filter(i=>{
+        const k=i.name.toLowerCase();
+        return !userFreqs[k] || userFreqs[k]!==i.suggestedWeeks;
+      });
+      document.getElementById('aiBtn').classList.toggle('has-insights', pending.length>0);
+    } catch(e){ aiInsights=[]; }
+    aiLoading=false;
+    renderAIModal(false);
+  }
+}
+
+function closeAIModal(){
+  document.getElementById('aiOverlay').classList.remove('open');
+}
+
+function renderAIModal(loading){
+  const el = document.getElementById('aiContent');
+  const totalDataPoints = history.reduce((s,h)=>s + h.weeks.length + (h.delays||[]).length, 0);
+  const minNeeded = 6; // rough threshold to feel useful
+
+  let html = `<div class="data-points-bar">
+    <span class="dp-label">Data collected</span>
+    <div class="dp-track"><div class="dp-fill" style="width:${Math.min(100,totalDataPoints/minNeeded*100)}%"></div></div>
+    <span class="dp-count">${totalDataPoints} pts</span>
+  </div>
+  <div style="font-size:11px;font-weight:600;color:var(--muted);margin-bottom:16px">AI gets smarter after ~${minNeeded} shopping sessions</div>`;
+
+  if(loading){
+    html += `<div class="ai-status">
+      <div class="ai-spinner"></div>
+      <div class="ai-status-text">Analysing your shopping patterns…</div>
+    </div>`;
+    el.innerHTML=html; return;
+  }
+
+  const pending = aiInsights.filter(i=>{
+    const k=i.name.toLowerCase();
+    return !userFreqs[k];
+  });
+
+  if(!aiInsights.length){
+    const hasHistory = history.some(h=>h.weeks.length>=2);
+    html += `<div class="no-insights">
+      <div class="ni-icon">🌱</div>
+      <p>${hasHistory ? 'Your timings look good!' : 'Not enough data yet'}</p>
+      <small>${hasHistory ? 'AI found no improvements to suggest right now.' : 'Keep shopping for a few weeks and the AI will start learning your patterns.'}</small>
+    </div>`;
+  } else {
+    html += `<div style="font-size:13px;font-weight:700;color:var(--muted);margin-bottom:12px">Based on your actual patterns, AI suggests ${aiInsights.length} timing update${aiInsights.length!==1?'s':''}:</div>`;
+
+    aiInsights.forEach((ins,idx)=>{
+      const emoji = history.find(h=>h.name.toLowerCase()===ins.name.toLowerCase())?.emoji || '🛍️';
+      const isApplied = userFreqs[ins.name.toLowerCase()]===ins.suggestedWeeks;
+      const delayBadge = ins.delayInformed
+        ? `<span style="font-size:10px;background:#fff3e0;color:#c2410c;padding:2px 7px;border-radius:99px;font-weight:800">🕐 delay signal</span>`
+        : '';
+      html += `<div class="insight-item">
+        <div class="insight-left">
+          <div class="insight-name"><span class="ins-emoji">${emoji}</span>${escHtml(ins.name)}
+            ${isApplied?'<span style="font-size:10px;background:#dcfce7;color:#16a34a;padding:2px 7px;border-radius:99px;font-weight:800">Applied ✓</span>':''}
+            ${delayBadge}
+          </div>
+          <div class="insight-reason">${escHtml(ins.reason)}</div>
+          <div class="insight-change" style="margin-top:8px;display:flex;align-items:center;gap:8px">
+            <span class="freq-from">${ins.currentWeeks}w</span>
+            <span class="freq-arrow">→</span>
+            <span class="freq-to">${ins.suggestedWeeks}w</span>
+            <span style="font-size:10px;font-weight:700;color:var(--muted)">${ins.confidence} confidence</span>
+          </div>
+          ${!isApplied ? `<button class="apply-btn" onclick="applyAIInsight(${idx})">Apply this suggestion</button>` : ''}
+        </div>
+      </div>`;
+    });
+
+    if(pending.length>1){
+      html += `<button class="apply-all-btn" onclick="applyAllAIInsights()">✦ Apply all ${pending.length} suggestions</button>`;
+    }
+  }
+
+  el.innerHTML = html;
+}
+
+function applyAIInsight(idx){
+  const ins = aiInsights[idx];
+  if(!ins) return;
+  const k = ins.name.toLowerCase();
+  userFreqs[k] = ins.suggestedWeeks;
+  aiFreqs[k] = {weeks:ins.suggestedWeeks, reason:ins.reason, confidence:ins.confidence};
+  scheduleSave();
+  renderAIModal(false);
+  render();
+  showToast(`✦ ${ins.name} updated to every ${ins.suggestedWeeks}w`);
+}
+
+function applyAllAIInsights(){
+  aiInsights.forEach(ins=>{
+    const k=ins.name.toLowerCase();
+    if(!userFreqs[k]){
+      userFreqs[k]=ins.suggestedWeeks;
+      aiFreqs[k]={weeks:ins.suggestedWeeks,reason:ins.reason,confidence:ins.confidence};
+    }
+  });
+  scheduleSave();
+  document.getElementById('aiBtn').classList.remove('has-insights');
+  renderAIModal(false);
+  render();
+  showToast(`✦ Applied ${aiInsights.length} AI suggestions!`);
+}
+
+// ─── FREQ MODAL ───────────────────────────────────────────────────────────────
+const QUICK_FREQS = [1,2,3,4,6,8];
+
+function openFreqModal(historyName, e){
+  e && e.stopPropagation();
+  freqModalTarget = historyName;
+  const {weeks:current} = getFreq(historyName);
+  freqModalValue = current;
+
+  const h = history.find(x=>x.name.toLowerCase()===historyName.toLowerCase());
+  document.getElementById('freqModalTitle').textContent = `${h?.emoji||''} ${historyName}`;
+  document.getElementById('freqModalSub').textContent = 'How often do you usually buy this?';
+
+  renderFreqOptions();
+  document.getElementById('freqOverlay').classList.add('open');
+}
+
+function renderFreqOptions(){
+  document.getElementById('freqOptions').innerHTML = QUICK_FREQS.map(w=>`
+    <button class="freq-option ${freqModalValue===w?'selected':''}" onclick="selectFreqOption(${w})">
+      <div class="fo-num">${w}</div>
+      <div class="fo-label">${w===1?'week':'weeks'}</div>
+    </button>`).join('');
+  document.getElementById('stepVal').textContent = freqModalValue;
+}
+
+function selectFreqOption(w){
+  freqModalValue=w;
+  renderFreqOptions();
+}
+
+function stepFreq(delta){
+  freqModalValue = Math.max(1, Math.min(52, freqModalValue + delta));
+  renderFreqOptions();
+}
+
+function saveFreq(){
+  if(!freqModalTarget) return;
+  userFreqs[freqModalTarget.toLowerCase()] = freqModalValue;
+  // clear any AI suggestion for this item since user overrides
+  delete aiFreqs[freqModalTarget.toLowerCase()];
+  scheduleSave();
+  closeFreqModal();
+  render();
+  showToast(`Saved: ${freqModalTarget} every ${freqModalValue} week${freqModalValue!==1?'s':''}`);
+}
+
+function closeFreqModal(){
+  document.getElementById('freqOverlay').classList.remove('open');
+  freqModalTarget=null;
+}
+
+// ─── ITEM ACTIONS ─────────────────────────────────────────────────────────────
+function addItem(nameOverride, catOverride){
+  const input=document.getElementById('itemInput');
+  const raw=(nameOverride||input.value).trim();
+  if(!raw) return;
+  const cat=catOverride||selectedCat;
+  const item={id:Date.now()+Math.random(),name:raw,emoji:guessEmoji(raw),category:cat,checked:false,addedWeek:meta.currentWeek};
+  items.unshift(item);
+  scheduleSave();
+  if(!nameOverride){input.value='';input.focus();filterSuggestions('')}
+  closeAddModal();
+  render();
+  showToast(`${item.emoji} ${item.name} added!`);
+}
+
+function toggleItem(id){
+  const item=items.find(i=>i.id===id);
+  if(!item) return;
+  item.checked=!item.checked;
+  if(item.checked) mergeHistory(item);
+  scheduleSave(); render();
+}
+
+function deleteItem(id){
+  items=items.filter(i=>i.id!==id);
+  scheduleSave(); render();
+}
+
+function addSuggestion(name){
+  const h=history.find(x=>x.name.toLowerCase()===name.toLowerCase());
+  const item={id:Date.now()+Math.random(),name:h?.name||name,emoji:h?.emoji||guessEmoji(name),category:h?.category||'other',checked:false,addedWeek:meta.currentWeek};
+  items.unshift(item);
+  scheduleSave(); render();
+  showToast(`${item.emoji} ${item.name} added!`);
+}
+
+function undoDelay(id){
+  const d = delayedItems.find(x=>x.id===id);
+  if(!d) return;
+  delayedItems = delayedItems.filter(x=>x.id!==id);
+  const restored = {...d, delayed:false};
+  items.unshift(restored);
+  scheduleSave(); render();
+  showToast(`↩ ${d.name} moved back to this week`);
+}
+
+function delayItem(id){
+  const item = items.find(i=>i.id===id);
+  if(!item) return;
+  logDelay(item);  // record the skip so AI learns from it
+  delayedItems.push({...item, delayedFromWeek: meta.currentWeek});
+  items = items.filter(i=>i.id!==id);
+  scheduleSave();
+  render();
+  showToast(`🕐 ${item.name} moved to next week`);
+}
+
+function startNewWeek(){
+  items.filter(i=>i.checked).forEach(mergeHistory);
+  items = items.filter(i=>!i.checked);
+  meta.currentWeek = getCurrentWeek();
+  // Restore delayed items at the top of the list
+  if(delayedItems.length){
+    const restored = delayedItems.map(d=>({...d, id:Date.now()+Math.random(), checked:false, addedWeek:meta.currentWeek, delayed:true}));
+    items = [...restored, ...items];
+    delayedItems = [];
+  }
+  scheduleSave(); render();
+  showToast('🗓️ New week started!');
+}
+
+function toggleChecked(){
+  meta.checkedOpen=!meta.checkedOpen;
+  scheduleSave();
+  const el=document.getElementById('checkedItems');
+  const ar=document.getElementById('collapseArrow');
+  if(el) el.style.display=meta.checkedOpen?'block':'none';
+  if(ar) ar.classList.toggle('open',meta.checkedOpen);
+}
+
+// ─── ADD MODAL ────────────────────────────────────────────────────────────────
+function openAddModal(){
+  document.getElementById('addOverlay').classList.add('open');
+  renderCatRow();
+  setTimeout(()=>document.getElementById('itemInput').focus(),250);
+}
+function closeAddModal(){
+  document.getElementById('addOverlay').classList.remove('open');
+  document.getElementById('itemInput').value='';
+  document.getElementById('quickSuggestWrap').style.display='none';
+}
+function renderCatRow(){
+  document.getElementById('catRow').innerHTML=CATEGORIES.map(c=>`
+    <button class="cat-chip ${c.id===selectedCat?'selected':''}" style="--cat-color:${c.color}" onclick="selectCat('${c.id}')">
+      ${c.emoji} ${c.label}
+    </button>`).join('');
+}
+function selectCat(id){selectedCat=id;renderCatRow()}
+function filterSuggestions(val){
+  const wrap=document.getElementById('quickSuggestWrap');
+  const list=document.getElementById('quickSuggestList');
+  if(!val||val.length<2){wrap.style.display='none';return}
+  const onList=new Set(items.map(i=>i.name.toLowerCase()));
+  const matches=history.filter(h=>h.name.toLowerCase().includes(val.toLowerCase())&&!onList.has(h.name.toLowerCase())).slice(0,6);
+  if(!matches.length){wrap.style.display='none';return}
+  wrap.style.display='block';
+  list.innerHTML=matches.map(m=>`
+    <button class="suggestion-chip" onclick="addItem('${esc(m.name)}','${m.category}');closeAddModal()">
+      <span class="chip-emoji">${m.emoji}</span>${esc(m.name)}
+    </button>`).join('');
+}
+
+// ─── RENDER ───────────────────────────────────────────────────────────────────
+function render(){
+  const unchecked=items.filter(i=>!i.checked);
+  const checked=items.filter(i=>i.checked);
+  const total=items.length, done=checked.length;
+
+  document.getElementById('progressBar').style.width=total?`${Math.round(done/total*100)}%`:'0%';
+  document.getElementById('progressLabel').textContent=total?`${done} of ${total} done`:'Start adding items below';
+  document.getElementById('weekBadge').textContent=weekLabel(meta.currentWeek);
+
+  const isNewWeek=meta.currentWeek!==getCurrentWeek();
+  const suggestions=getSuggestions();
+  let html='';
+
+  if(isNewWeek) html+=`
+    <div class="new-week-banner" onclick="startNewWeek()">
+      <div class="banner-icon">🗓️</div>
+      <div class="banner-text">
+        <div class="banner-title">New week, fresh start!</div>
+        <div class="banner-sub">Tap to archive last week and begin</div>
+      </div>
+      <div class="banner-arrow">›</div>
+    </div>`;
+
+  if(!items.length){
+    html+=`<div class="empty-state"><div class="empty-icon">🛒</div><p>Your list is empty</p><small>Tap "+ Add item" to get started</small></div>`;
+  } else {
+    if(unchecked.length){
+      html+=`<div class="section"><div class="section-label">To get 📋</div>`;
+      // Swipe hint on first unchecked item if nothing delayed yet
+      if(!delayedItems.length && unchecked.length > 0 && !meta.swipeHintSeen){
+        html+=`<div style="font-size:11px;font-weight:700;color:var(--muted);padding:0 4px 8px;display:flex;align-items:center;gap:5px">
+          <span style="font-size:14px">👈</span> Swipe left on any item to delay to next week
+        </div>`;
+      }
+      unchecked.forEach(i=>{html+=renderItem(i)});
+      html+=`</div>`;
+    }
+    if(checked.length){
+      html+=`<div class="section">
+        <div class="checked-header" onclick="toggleChecked()">
+          <div class="checked-header-left">
+            <div class="checked-count-badge">${checked.length}</div>
+            <div class="checked-label">In the trolley ✅</div>
+          </div>
+          <div class="collapse-arrow ${meta.checkedOpen?'open':''}" id="collapseArrow">▼</div>
+        </div>
+        <div id="checkedItems" style="display:${meta.checkedOpen?'block':'none'}">
+          ${checked.map(i=>renderItem(i)).join('')}
+        </div>
+      </div>`;
+    }
+  }
+
+  // Delayed queue
+  if(delayedItems.length){
+    html+=`<div class="section">
+      <div class="section-label" style="display:flex;align-items:center;justify-content:space-between">
+        <span>🕐 Queued for next week</span>
+        <span style="font-size:10px;font-weight:700;background:#fff3e0;color:#c2410c;padding:2px 8px;border-radius:99px">${delayedItems.length} item${delayedItems.length!==1?'s':''}</span>
+      </div>`;
+    delayedItems.forEach(d=>{
+      const color=CATEGORIES.find(c=>c.id===d.category)?.color||'#9ca3af';
+      html+=`<div class="item" style="--item-color:#f97316;opacity:0.7;cursor:default">
+        <div class="check-circle" style="border-color:#f97316"></div>
+        <div class="item-body">
+          <div class="item-name">${escHtml(d.name)}</div>
+          <div class="item-meta">Appears next week automatically</div>
+        </div>
+        <div class="item-emoji">${d.emoji}</div>
+        <button class="item-delete" onclick="undoDelay(${d.id})" title="Move back to this week" style="color:#f97316;font-size:14px">↩</button>
+      </div>`;
+    });
+    html+=`</div>`;
+  }
+
+  if(suggestions.length){
+    html+=`<div class="suggestions-wrap">
+      <div class="suggestions-label">✨ <span>Suggested this week</span></div>
+      <div class="suggestions-scroll">
+        ${suggestions.map(s=>`
+          <button class="suggestion-chip" onclick="addSuggestion('${esc(s.name)}')">
+            <span class="chip-emoji">${s.emoji}</span>${esc(s.name)}
+            <span class="chip-freq">${freqPillLabel(s.freq,s.source)}</span>
+            <span class="chip-plus">+</span>
+          </button>`).join('')}
+      </div>
+    </div>`;
+  }
+
+  document.getElementById('appBody').innerHTML=html;
+}
+
+function renderItem(item){
+  const color=CATEGORIES.find(c=>c.id===item.category)?.color||'#9ca3af';
+  const inHistory=history.some(h=>h.name.toLowerCase()===item.name.toLowerCase());
+  const {weeks:freq, source}=getFreq(item.name);
+  const pillClass=freqPillClass(source, freq);
+  const pillLabel=freqPillLabel(freq, source);
+  const isChecked = item.checked;
+
+  const delayBadge = item.delayed ? `<span class="delay-badge">🕐 delayed</span>` : '';
+
+  // Checked items don't get swipe wrapper
+  if(isChecked){
+    return `<div class="item checked" style="--item-color:${color}" onclick="toggleItem(${item.id})">
+      <div class="check-circle">
+        <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
+          <path d="M2 7L5.5 10.5L12 4" stroke="white" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </div>
+      <div class="item-body">
+        <div class="item-name">${escHtml(item.name)}</div>
+        <div class="item-meta">In the trolley 🎉</div>
+      </div>
+      <div class="item-emoji">${item.emoji}</div>
+      <button class="item-delete" onclick="event.stopPropagation();deleteItem(${item.id})">✕</button>
+    </div>`;
+  }
+
+  return `<div class="swipe-row" id="row-${item.id}">
+    <div class="delay-reveal" id="reveal-${item.id}">
+      <div class="dr-icon">🕐</div>
+      <div class="dr-label">Next week</div>
+    </div>
+    <div class="item" style="--item-color:${color}"
+      id="item-${item.id}"
+      onclick="handleItemTap(${item.id})"
+      ontouchstart="swipeStart(event,${item.id})"
+      ontouchmove="swipeMove(event,${item.id})"
+      ontouchend="swipeEnd(event,${item.id})">
+      <div class="check-circle">
+        <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
+          <path d="M2 7L5.5 10.5L12 4" stroke="white" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </div>
+      <div class="item-body">
+        <div class="item-name">${escHtml(item.name)}</div>
+        ${item.delayed ? `<div class="item-meta">🕐 Carried from last week</div>` : ''}
+      </div>
+      <div class="item-emoji">${item.emoji}</div>
+      ${delayBadge}
+      ${inHistory?`<button class="freq-pill ${pillClass}" onclick="openFreqModal('${esc(item.name)}', event)">${pillLabel} ✎</button>`:''}
+      <button class="item-delete" onclick="event.stopPropagation();deleteItem(${item.id})">✕</button>
+    </div>
+  </div>`;
+}
+
+// ─── SWIPE GESTURE ────────────────────────────────────────────────────────────
+const swipeState = {};
+const SWIPE_THRESHOLD = 72;   // px to trigger delay
+const SWIPE_ARM      = 52;    // px to show armed state
+
+function handleItemTap(id){
+  // Only toggle if we didn't just swipe
+  if(swipeState[id] && swipeState[id].moved) return;
+  toggleItem(id);
+}
+
+function swipeStart(e, id){
+  const touch = e.touches[0];
+  swipeState[id] = {
+    startX: touch.clientX,
+    startY: touch.clientY,
+    dx: 0,
+    moved: false,
+    locked: null,   // 'h' | 'v' | null
+  };
+}
+
+function swipeMove(e, id){
+  const s = swipeState[id];
+  if(!s) return;
+  const touch = e.touches[0];
+  const dx = touch.clientX - s.startX;
+  const dy = touch.clientY - s.startY;
+
+  // Lock direction after 6px movement
+  if(!s.locked){
+    if(Math.abs(dx) > 6 || Math.abs(dy) > 6){
+      s.locked = Math.abs(dx) > Math.abs(dy) ? 'h' : 'v';
+    }
+  }
+
+  if(s.locked === 'v') return;
+  if(s.locked === 'h'){
+    e.preventDefault();  // stop scroll
+    s.moved = true;
+    // Only allow left swipe (negative dx)
+    const clampedDx = Math.min(0, dx);
+    s.dx = clampedDx;
+
+    const itemEl   = document.getElementById(`item-${id}`);
+    const revealEl = document.getElementById(`reveal-${id}`);
+    if(!itemEl || !revealEl) return;
+
+    itemEl.classList.remove('snapping');
+    itemEl.style.transform = `translateX(${clampedDx}px)`;
+
+    const progress = Math.abs(clampedDx);
+    revealEl.style.width = Math.max(0, progress * 0.9) + 'px';
+    revealEl.classList.toggle('armed', progress >= SWIPE_ARM);
+  }
+}
+
+function swipeEnd(e, id){
+  const s = swipeState[id];
+  if(!s || s.locked !== 'h') return;
+
+  const itemEl   = document.getElementById(`item-${id}`);
+  const revealEl = document.getElementById(`reveal-${id}`);
+
+  if(Math.abs(s.dx) >= SWIPE_THRESHOLD){
+    // CONFIRMED — fly out then delay
+    if(itemEl) { itemEl.classList.add('flying-out'); }
+    const row = document.getElementById(`row-${id}`);
+    setTimeout(()=>{
+      if(row) row.classList.add('collapsing');
+      setTimeout(()=>{ delayItem(id); }, 300);
+    }, 280);
+  } else {
+    // SNAP BACK
+    if(itemEl){ itemEl.classList.add('snapping'); itemEl.style.transform='translateX(0)'; }
+    if(revealEl){ revealEl.style.width='0'; revealEl.classList.remove('armed'); }
+  }
+  delete swipeState[id];
+}
+
+// ─── UTILS ────────────────────────────────────────────────────────────────────
+function guessEmoji(name){
+  const l=name.toLowerCase();
+  if(EMOJI_MAP[l]) return EMOJI_MAP[l];
+  for(const [k,v] of Object.entries(EMOJI_MAP)){if(l.includes(k)||k.includes(l))return v}
+  return CATEGORIES.find(c=>c.id===selectedCat)?.emoji||'🛍️';
+}
+function esc(s){return s.replace(/'/g,"\\'").replace(/"/g,'&quot;')}
+function escHtml(s){return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
+let toastTimer;
+function showToast(msg){
+  const t=document.getElementById('toast');
+  t.textContent=msg; t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer=setTimeout(()=>t.classList.remove('show'),2200);
+}
+
+// ─── SEED DEMO DATA ───────────────────────────────────────────────────────────
+function seedDemo(){
+  if(items.length||history.length) return;
+  const cw = getCurrentWeek();
+  meta = {currentWeek:cw, checkedOpen:true};
+
+  // Helper: week string N weeks ago
+  function wAgo(n){
+    const now=new Date(), jan1=new Date(now.getFullYear(),0,1);
+    const nowW=Math.ceil(((now-jan1)/86400000+jan1.getDay()+1)/7);
+    const y=now.getFullYear();
+    const w=nowW-n;
+    return `${y}-W${String(w<1?52+w:w).padStart(2,'0')}`;
+  }
+
+  // This week's shopping list — full weekly shop
+  items = [
+    // Produce — weekly fresh (April seasonal)
+    {id:1,  name:'Asparagus',     emoji:'🌿', category:'produce',   checked:false, addedWeek:cw},
+    {id:2,  name:'Strawberries',  emoji:'🍓', category:'produce',   checked:false, addedWeek:cw},
+    {id:3,  name:'Spinach',       emoji:'🥬', category:'produce',   checked:false, addedWeek:cw},
+    {id:4,  name:'Tomatoes',      emoji:'🍅', category:'produce',   checked:false, addedWeek:cw},
+    {id:5,  name:'Avocado',       emoji:'🥑', category:'produce',   checked:false, addedWeek:cw},
+    {id:6,  name:'Spring onions', emoji:'🧅', category:'produce',   checked:false, addedWeek:cw},
+    {id:7,  name:'Mushrooms',     emoji:'🍄', category:'produce',   checked:false, addedWeek:cw},
+    {id:8,  name:'Bananas',       emoji:'🍌', category:'produce',   checked:false, addedWeek:cw},
+    {id:9,  name:'Lemons',        emoji:'🍋', category:'produce',   checked:false, addedWeek:cw},
+    {id:10, name:'Jersey royals', emoji:'🥔', category:'produce',   checked:false, addedWeek:cw},
+    {id:11, name:'Carrots',       emoji:'🥕', category:'produce',   checked:false, addedWeek:cw},
+    {id:12, name:'Onions',        emoji:'🧅', category:'produce',   checked:false, addedWeek:cw},
+    // Dairy — weekly
+    {id:13, name:'Milk',          emoji:'🥛', category:'dairy',     checked:false, addedWeek:cw},
+    {id:14, name:'Eggs',          emoji:'🥚', category:'dairy',     checked:false, addedWeek:cw},
+    {id:15, name:'Yakult',        emoji:'🧄', category:'dairy',     checked:false, addedWeek:cw},
+    // Meat — weekly
+    {id:16, name:'Chicken',       emoji:'🍗', category:'meat',      checked:false, addedWeek:cw},
+    // Bakery — weekly
+    {id:17, name:'Bread',         emoji:'🍞', category:'bakery',    checked:false, addedWeek:cw},
+  ];
+
+  // Rich multi-week history so the kanban forecast fills up nicely
+  history = [
+    // Weekly produce
+    {name:'Tomatoes',      emoji:'🍅', category:'produce',   weeks:[wAgo(4),wAgo(3),wAgo(2),wAgo(1),cw], delays:[]},
+    {name:'Spinach',       emoji:'🥬', category:'produce',   weeks:[wAgo(3),wAgo(2),wAgo(1),cw],         delays:[]},
+    {name:'Avocado',       emoji:'🥑', category:'produce',   weeks:[wAgo(3),wAgo(2),wAgo(1),cw],         delays:[]},
+    {name:'Asparagus',     emoji:'🌿', category:'produce',   weeks:[wAgo(2),wAgo(1),cw],                 delays:[]},
+    {name:'Strawberries',  emoji:'🍓', category:'produce',   weeks:[wAgo(2),wAgo(1),cw],                 delays:[]},
+    {name:'Spring onions', emoji:'🧅', category:'produce',   weeks:[wAgo(2),wAgo(1),cw],                 delays:[]},
+    {name:'Jersey royals', emoji:'🥔', category:'produce',   weeks:[wAgo(1)],                            delays:[]},
+    {name:'Mushrooms',     emoji:'🍄', category:'produce',   weeks:[wAgo(3),wAgo(1)],                    delays:[]},
+    {name:'Bananas',       emoji:'🍌', category:'produce',   weeks:[wAgo(4),wAgo(2),wAgo(1)],            delays:[]},
+    {name:'Lemons',        emoji:'🍋', category:'produce',   weeks:[wAgo(3),wAgo(1)],                    delays:[]},
+    // Weekly dairy
+    {name:'Milk',          emoji:'🥛', category:'dairy',     weeks:[wAgo(4),wAgo(3),wAgo(2),wAgo(1),cw], delays:[]},
+    {name:'Eggs',          emoji:'🥚', category:'dairy',     weeks:[wAgo(4),wAgo(3),wAgo(2),wAgo(1),cw], delays:[]},
+    {name:'Butter',        emoji:'🧈', category:'dairy',     weeks:[wAgo(4),wAgo(2)],                    delays:[]},
+    {name:'Greek yogurt',  emoji:'🫙', category:'dairy',     weeks:[wAgo(3),wAgo(1)],                    delays:[]},
+    // Weekly drinks
+    {name:'Yakult',        emoji:'🧴', category:'drinks',    weeks:[wAgo(4),wAgo(3),wAgo(2),wAgo(1),cw], delays:[]},
+    // Weekly meat
+    {name:'Chicken',       emoji:'🍗', category:'meat',      weeks:[wAgo(4),wAgo(3),wAgo(2),wAgo(1),cw], delays:[]},
+    {name:'Burgers',       emoji:'🍔', category:'meat',      weeks:[wAgo(4),wAgo(2)],                    delays:[]},
+    {name:'Steak',         emoji:'🥩', category:'meat',      weeks:[wAgo(4),wAgo(2)],                    delays:[]},
+    // Weekly bakery
+    {name:'Bread',         emoji:'🍞', category:'bakery',    weeks:[wAgo(4),wAgo(3),wAgo(2),wAgo(1),cw], delays:[]},
+    // Every 2 weeks
+    {name:'Pasta',         emoji:'🍝', category:'other',     weeks:[wAgo(4),wAgo(2)],                    delays:[]},
+    {name:'Rice',          emoji:'🍚', category:'other',     weeks:[wAgo(4),wAgo(2)],                    delays:[]},
+    {name:'Tinned tomatoes',emoji:'🥫',category:'other',     weeks:[wAgo(3),wAgo(1)],                    delays:[]},
+    {name:'Mozzarella',    emoji:'🧀', category:'dairy',     weeks:[wAgo(3),wAgo(1)],                    delays:[]},
+    // Every 4 weeks
+    {name:'Olive oil',     emoji:'🫙', category:'other',     weeks:[wAgo(4),cw],                        delays:[]},
+    {name:'Coffee',        emoji:'\u2615',     category:'drinks',    weeks:[wAgo(4)],                            delays:[]},
+    {name:'Oats',          emoji:'🌾', category:'other',     weeks:[wAgo(4)],                            delays:[]},
+    // Every 3-4 weeks household
+    {name:'Toilet paper',  emoji:'🧻', category:'household', weeks:[wAgo(4),cw],                        delays:[]},
+    {name:'Washing up liquid',emoji:'🫷',category:'household',weeks:[wAgo(3)],                          delays:[]},
+    {name:'Bin bags',      emoji:'🗑', category:'household', weeks:[wAgo(4)],                            delays:[]},
+  ];
+
+  // Also set userFreqs to match our intent exactly
+  userFreqs = {
+    // weekly
+    'yakult':1,'tomatoes':1,'spinach':1,'avocado':1,'asparagus':1,'strawberries':1,
+    'spring onions':1,'jersey royals':1,'mushrooms':1,'bananas':1,'lemons':1,
+    'milk':1,'eggs':1,'chicken':1,'bread':1,'yakult':1,'carrots':1,'onions':1,
+    // every 2 weeks
+    'burgers':2,'steak':2,'pasta':2,'rice':2,
+    'tinned tomatoes':2,'mozzarella':2,'butter':2,
+    // every 3-4 weeks
+    'olive oil':4,'coffee':4,'oats':4,
+    'toilet paper':4,'washing up liquid':3,'bin bags':4,
+  };
+
+  scheduleSave();
+  store.set(STORE_VERSION, String(DATA_VERSION));
+}
+
+
+// SEASONAL ITEMS (April UK)
+const SEASONAL_APRIL = [
+  {name:'Asparagus',emoji:'🌿',category:'produce',note:'UK season Apr-Jun'},
+  {name:'Jersey royals',emoji:'🥔',category:'produce',note:'New season Apr'},
+  {name:'Spring onions',emoji:'🧅',category:'produce',note:'Spring staple'},
+  {name:'Rhubarb',emoji:'🍓',category:'produce',note:'Peak Apr-May'},
+  {name:'Purple sprouting broccoli',emoji:'🥦',category:'produce',note:'End of season'},
+  {name:'Radishes',emoji:'🔴',category:'produce',note:'Fresh & peppery'},
+  {name:'Watercress',emoji:'🌿',category:'produce',note:'Peak spring'},
+  {name:'Spinach',emoji:'🥬',category:'produce',note:'Spring flush'},
+  {name:'Strawberries',emoji:'🍓',category:'produce',note:'First of season'},
+  {name:'Wild garlic',emoji:'🧄',category:'produce',note:'Apr-May only'},
+];
+
+function getSeasonalMonth(){
+  return new Date().getMonth(); // 3 = April
+}
+
+// KANBAN
+let dragItem = null, dragFromWeek = null;
+// kanbanOverrides: {itemName: weekOffset} — 0=this, 1=next, 2=w+2, 3=w+3
+let kanbanOverrides = {};
+
+function openKanban(){
+  buildKanban();
+  document.getElementById('kanbanView').classList.add('open');
+}
+
+function closeKanban(){
+  document.getElementById('kanbanView').classList.remove('open');
+}
+
+function getWeekStr(offsetWeeks){
+  const now = new Date();
+  now.setDate(now.getDate() + offsetWeeks * 7);
+  const jan1 = new Date(now.getFullYear(), 0, 1);
+  const w = Math.ceil(((now - jan1) / 86400000 + jan1.getDay() + 1) / 7);
+  return `${now.getFullYear()}-W${String(w).padStart(2,'0')}`;
+}
+
+function weekShortLabel(offset){
+  if(offset === 0) return 'This week';
+  if(offset === 1) return 'Next week';
+  const d = new Date(); d.setDate(d.getDate() + offset * 7);
+  return d.toLocaleDateString('en-GB', {month:'short', day:'numeric'});
+}
+
+function buildKanbanData(){
+  const cwN = weekNum(getCurrentWeek());
+  const cols = [[], [], [], []]; // 4 weeks
+
+  // Items currently on list go in week 0
+  items.filter(i => !i.checked).forEach(item => {
+    const override = kanbanOverrides[item.name.toLowerCase()];
+    const col = override !== undefined ? override : 0;
+    cols[Math.min(3, Math.max(0, col))].push({
+      name: item.name, emoji: item.emoji, category: item.category,
+      tag: 'active', source: 'list'
+    });
+  });
+
+  // Delayed items go in week 1
+  delayedItems.forEach(d => {
+    const override = kanbanOverrides[d.name.toLowerCase()];
+    const col = override !== undefined ? override : 1;
+    if(!cols[col].find(x => x.name.toLowerCase() === d.name.toLowerCase())){
+      cols[Math.min(3, Math.max(0, col))].push({
+        name: d.name, emoji: d.emoji, category: d.category,
+        tag: 'delayed', source: 'delayed'
+      });
+    }
+  });
+
+  // Predict future weeks from history
+  for(let w = 0; w < 4; w++){
+    const targetWeekN = cwN + w;
+    history.forEach(h => {
+      const alreadyPlaced = cols.some(col => col.find(x => x.name.toLowerCase() === h.name.toLowerCase()));
+      if(alreadyPlaced) return;
+      const override = kanbanOverrides[h.name.toLowerCase()];
+      if(override !== undefined){
+        if(override === w){
+          cols[w].push({name:h.name, emoji:h.emoji, category:h.category, tag:'predicted', source:'history'});
+        }
+        return;
+      }
+      const lastWeek = h.weeks.length ? h.weeks.reduce((a,b) => weekNum(a) > weekNum(b) ? a : b) : null;
+      if(!lastWeek) return;
+      const {weeks:freq} = getFreq(h.name);
+      const gap = targetWeekN - weekNum(lastWeek);
+      const score = gap / freq;
+      if(score >= 0.85 && score < 1.85){
+        cols[w].push({name:h.name, emoji:h.emoji, category:h.category, tag:'predicted', source:'history'});
+      }
+    });
+  }
+
+  // Add seasonal suggestions to week 0 if not already present
+  const month = getSeasonalMonth();
+  if(month >= 2 && month <= 5){ // Mar-Jun
+    SEASONAL_APRIL.forEach(s => {
+      const placed = cols.some(col => col.find(x => x.name.toLowerCase() === s.name.toLowerCase()));
+      if(!placed){
+        const override = kanbanOverrides[s.name.toLowerCase()];
+        const col = override !== undefined ? override : 0;
+        cols[col].push({...s, tag:'seasonal', source:'seasonal'});
+      }
+    });
+  }
+
+  return cols;
+}
+
+function buildKanban(){
+  const cols = buildKanbanData();
+  const colColors = ['w0','w1','w2','w3'];
+  const scroll = document.getElementById('kanbanScroll');
+
+  scroll.innerHTML = [0,1,2,3].map(w => {
+    const items = cols[w];
+    const cards = items.length
+      ? items.map(item => `
+        <div class="kb-card" draggable="true"
+          data-name="${escHtml(item.name)}" data-week="${w}"
+          ondragstart="kbDragStart(event,${w})"
+          ontouchstart="kbTouchStart(event,${w})"
+          ontouchmove="kbTouchMove(event)"
+          ontouchend="kbTouchEnd(event,${w})"
+          style="--card-color:${CATEGORIES.find(c=>c.id===item.category)?.color||'#9ca3af'}">
+          <span class="kc-emoji">${item.emoji}</span>
+          <div class="kc-body">
+            <div class="kc-name">${escHtml(item.name)}</div>
+            <div class="kc-tags">
+              <span class="kc-tag ${item.tag}">${item.tag}</span>
+            </div>
+          </div>
+        </div>`).join('')
+      : '<div class="kb-empty">Drop here</div>';
+
+    return `<div class="kb-col">
+      <div class="kb-col-head ${colColors[w]}">
+        <div class="kb-week-label">Week ${weekNum(getWeekStr(w))}</div>
+        <div class="kb-week-name">${weekShortLabel(w)}</div>
+        <div class="kb-count">${items.length} item${items.length!==1?'s':''}</div>
+      </div>
+      <div class="kb-cards" id="kb-col-${w}"
+        ondragover="event.preventDefault();kbDragOver(event,${w})"
+        ondrop="kbDrop(event,${w})"
+        ondragleave="kbDragLeave(event,${w})">
+        ${cards}
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// Desktop drag-and-drop
+let kbDragName = null, kbDragFromW = null;
+
+function kbDragStart(e, fromWeek){
+  kbDragName = e.currentTarget.dataset.name;
+  kbDragFromW = fromWeek;
+  e.currentTarget.classList.add('dragging');
+  e.dataTransfer.effectAllowed = 'move';
+}
+
+function kbDragOver(e, toWeek){
+  e.preventDefault();
+  document.getElementById(`kb-col-${toWeek}`)?.classList.add('drag-over');
+}
+
+function kbDragLeave(e, toWeek){
+  document.getElementById(`kb-col-${toWeek}`)?.classList.remove('drag-over');
+}
+
+function kbDrop(e, toWeek){
+  e.preventDefault();
+  document.querySelectorAll('.kb-cards').forEach(el => el.classList.remove('drag-over'));
+  if(kbDragName !== null && kbDragFromW !== toWeek){
+    kanbanOverrides[kbDragName.toLowerCase()] = toWeek;
+    buildKanban();
+    showToast(`${kbDragName} moved to ${weekShortLabel(toWeek)}`);
+  }
+  kbDragName = null; kbDragFromW = null;
+}
+
+// Touch drag-and-drop for mobile
+let kbTouchCard = null, kbTouchClone = null, kbTouchFromW = null;
+
+function kbTouchStart(e, fromWeek){
+  const card = e.currentTarget;
+  kbTouchCard = card;
+  kbTouchFromW = fromWeek;
+  const rect = card.getBoundingClientRect();
+  kbTouchClone = card.cloneNode(true);
+  kbTouchClone.style.cssText = `position:fixed;left:${rect.left}px;top:${rect.top}px;width:${rect.width}px;opacity:0.85;z-index:9999;pointer-events:none;transform:scale(1.05);transition:none;box-shadow:0 8px 24px rgba(0,0,0,0.2)`;
+  document.body.appendChild(kbTouchClone);
+  card.classList.add('dragging');
+}
+
+function kbTouchMove(e){
+  e.preventDefault();
+  if(!kbTouchClone) return;
+  const t = e.touches[0];
+  kbTouchClone.style.left = (t.clientX - kbTouchClone.offsetWidth/2) + 'px';
+  kbTouchClone.style.top = (t.clientY - kbTouchClone.offsetHeight/2) + 'px';
+  // highlight target column
+  document.querySelectorAll('.kb-cards').forEach(el => el.classList.remove('drag-over'));
+  kbTouchClone.style.display = 'none';
+  const el = document.elementFromPoint(t.clientX, t.clientY);
+  kbTouchClone.style.display = '';
+  const col = el?.closest('.kb-cards');
+  if(col) col.classList.add('drag-over');
+}
+
+function kbTouchEnd(e, fromWeek){
+  if(!kbTouchClone || !kbTouchCard) return;
+  const t = e.changedTouches[0];
+  kbTouchClone.style.display = 'none';
+  const el = document.elementFromPoint(t.clientX, t.clientY);
+  kbTouchClone.style.display = '';
+  const col = el?.closest('.kb-cards');
+  const toWeek = col ? parseInt(col.id.replace('kb-col-','')) : null;
+
+  document.querySelectorAll('.kb-cards').forEach(el => el.classList.remove('drag-over'));
+  kbTouchClone.remove(); kbTouchClone = null;
+  kbTouchCard.classList.remove('dragging'); kbTouchCard = null;
+
+  if(toWeek !== null && toWeek !== fromWeek){
+    const name = e.currentTarget.dataset.name;
+    kanbanOverrides[name.toLowerCase()] = toWeek;
+    buildKanban();
+    showToast(`${name} moved to ${weekShortLabel(toWeek)}`);
+  }
+}
+
+// INIT
+(async()=>{
+  try{ await loadAll(); }catch{}
+  try{ seedDemo(); }catch{}
+  document.getElementById('loadingScreen').style.display='none';
+  try{ render(); }catch(e){ console.error(e); }
+})();
+</script>
+</body>
+</html>
